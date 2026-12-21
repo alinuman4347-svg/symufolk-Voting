@@ -47,7 +47,7 @@ export const NOMINEES: SeedEmployee[] = [
   n("Rehman Ali", "Admin Executive", "Administration", "2021-04-19", "/employees/rehman-ali.webp"),
   n("Taha Ahmad", "Associate AI Engineer", "AI & ML / Development", "2024-07-01", "/employees/taha-ahmad.webp"),
   // Not listed on the orientation site: designation, department and photo are PLACEHOLDERS.
-  n("Usman Asif", "Software Engineer", "AI & ML / Development", "2023-09-04", null),
+  n("Usman Asif", "Software Engineer", "AI & ML / Development", "2023-09-04", "/employees/usman-asif.jpg"),
   n("Arslan Azeem", "HR Manager", "HR & Accounts", "2021-10-11", "/employees/arslan-azeem.webp"),
   n("Marwa Rizwan", "BD Associate", "Business Development", "2024-03-18", "/employees/marwa-rizwan.webp"),
 ];
