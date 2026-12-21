@@ -18,6 +18,8 @@ export interface Backend {
   /** Voter sign-in: pick your name from the roster, then enter your personal PIN. */
   listVoterNames(): Promise<{ id: string; fullName: string; department: string }[]>;
   signInByName(employeeId: string, pin: string): Promise<void>;
+  /** Email-only voter sign-in (no PIN or code). */
+  signInByEmail(email: string): Promise<void>;
   /** Admin sign-in with email + password. */
   signInAdmin(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;

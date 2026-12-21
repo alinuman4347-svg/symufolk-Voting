@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Backdrop } from "@/components/Backdrop";
 import { DemoBanner } from "@/components/DemoBanner";
 import { Logo } from "@/components/Logo";
-import { NamePicker } from "@/components/NamePicker";
+import { EmailLogin } from "@/components/EmailLogin";
 import { ERROR_MESSAGES } from "@/lib/types";
 import { backend } from "@/lib/backend";
 
@@ -14,7 +14,6 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const errorMessage = error ? ERROR_MESSAGES[error] ?? ERROR_MESSAGES.MICROSOFT_FAILED : null;
   const voter = await backend.getVoter().catch(() => null);
   if (voter) redirect("/vote");
-  const people = await backend.listVoterNames();
 
   return (
     <>
@@ -32,13 +31,13 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">Who&apos;s voting?</h1>
             <p className="mt-2 text-sm leading-relaxed text-white/60">
-              Pick your name, then enter the personal PIN HR gave you. Each person can vote once.
+              Enter your Symufolk email to continue. Each person can vote once.
             </p>
           </div>
           {errorMessage && (
             <p role="alert" className="mb-5 rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{errorMessage}</p>
           )}
-          <NamePicker people={people} />
+          <EmailLogin />
         </div>
         <p className="mt-6 max-w-sm text-center text-xs leading-relaxed text-white/40">
           Your identity is used only to confirm you haven&apos;t voted before. Your choice is stored separately and anonymously.

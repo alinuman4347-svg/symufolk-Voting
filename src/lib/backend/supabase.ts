@@ -55,6 +55,24 @@ async function ensureAuthUser(email: string): Promise<string> {
   fail(created.error);
 }
 
+/** Signs the browser in as one roster employee. No email is sent: the token is minted and redeemed server-side. */
+async function startVoterSession(by: "id" | "email", value: string) {
+  const svc = createServiceClient();
+  const { data: emp, error } = await svc.from("employees").select("id, email, auth_user_id, is_active").eq(by, value).maybeSingle();
+  if (error) fail(error);
+  if (!emp || !emp.is_active) throw new AppError("NOT_REGISTERED");
+  if (!emp.auth_user_id) {
+    const userId = await ensureAuthUser(emp.email);
+    const { error: linkErr } = await svc.from("employees").update({ auth_user_id: userId }).eq("id", emp.id);
+    if (linkErr) fail(linkErr);
+  }
+  const { data: link, error: linkErr } = await svc.auth.admin.generateLink({ type: "magiclink", email: emp.email });
+  if (linkErr || !link.properties?.hashed_token) fail(linkErr);
+  const sb = await createUserClient();
+  const { error: otpErr } = await sb.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "magiclink" });
+  if (otpErr) fail(otpErr);
+}
+
 async function rpc<T = Row[]>(fn: string, args?: Row): Promise<T> {
   const sb = await createUserClient();
   const { data, error } = await sb.rpc(fn, args);
@@ -142,24 +160,13 @@ export const supabaseBackend: Backend = {
     if (check === "locked") throw new AppError("PIN_LOCKED");
     if (check === "no_pin") throw new AppError("PIN_MISSING");
     if (check !== "ok") throw new AppError("BAD_PIN");
-    const { data: emp, error } = await svc
-      .from("employees")
-      .select("id, email, auth_user_id, is_active")
-      .eq("id", employeeId)
-      .maybeSingle();
-    if (error) fail(error);
-    if (!emp || !emp.is_active) throw new AppError("NOT_REGISTERED");
-    if (!emp.auth_user_id) {
-      const userId = await ensureAuthUser(emp.email);
-      const { error: linkErr } = await svc.from("employees").update({ auth_user_id: userId }).eq("id", emp.id);
-      if (linkErr) fail(linkErr);
-    }
-    // Mint a one-time token server-side (no email is sent) and exchange it for a session cookie.
-    const { data: link, error: linkErr } = await svc.auth.admin.generateLink({ type: "magiclink", email: emp.email });
-    if (linkErr || !link.properties?.hashed_token) fail(linkErr);
-    const sb = await createUserClient();
-    const { error: otpErr } = await sb.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "magiclink" });
-    if (otpErr) fail(otpErr);
+    await startVoterSession("id", employeeId);
+  },
+
+  async signInByEmail(rawEmail) {
+    const email = normaliseEmail(rawEmail);
+    assertCompanyEmail(email);
+    await startVoterSession("email", email);
   },
 
   async signInAdmin(rawEmail, password) {

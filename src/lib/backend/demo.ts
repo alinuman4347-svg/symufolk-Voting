@@ -234,6 +234,13 @@ export const demoBackend: Backend = {
     await setSession(e.email);
   },
 
+  async signInByEmail(rawEmail) {
+    const email = normaliseEmail(rawEmail);
+    const db = await load();
+    if (!db.employees.some((e) => e.email === email && e.isActive)) throw new AppError("NOT_REGISTERED");
+    await setSession(email);
+  },
+
   async signInAdmin(rawEmail, password) {
     const email = normaliseEmail(rawEmail);
     const db = await load();

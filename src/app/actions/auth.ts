@@ -33,6 +33,13 @@ export async function signInByNameAction(employeeId: string, pin: string) {
   });
 }
 
+export async function signInByEmailAction(email: string) {
+  return run(async () => {
+    if (typeof email !== "string" || email.length > 200) throw new AppError("INVALID_DOMAIN");
+    await backend.signInByEmail(email);
+  });
+}
+
 export async function adminPasswordAction(email: string, password: string) {
   return run(async () => {
     if (typeof email !== "string" || typeof password !== "string" || email.length > 200 || password.length > 200) {
