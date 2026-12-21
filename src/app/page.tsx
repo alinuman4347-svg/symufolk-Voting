@@ -1,69 +1,110 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Backdrop } from "@/components/Backdrop";
+import { Countdown } from "@/components/Countdown";
+import { CriterionIcon } from "@/components/CriterionIcon";
+import { DemoBanner } from "@/components/DemoBanner";
+import { Hero } from "@/components/landing/Hero";
+import { Reveal } from "@/components/Reveal";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { backend } from "@/lib/backend";
+import { requestTime } from "@/lib/time";
+import { CRITERIA } from "@/lib/criteria";
 
-export default function Home() {
+export default async function Home() {
+  const [summary, voter] = await Promise.all([backend.getPublicSummary(), backend.getVoter().catch(() => null)]);
+  const now = requestTime();
+  const beforeStart = summary.votingStartsAt && Date.parse(summary.votingStartsAt) > now;
+  const countdown =
+    summary.status === "closed"
+      ? null
+      : beforeStart
+        ? { target: summary.votingStartsAt, label: "Voting opens in" }
+        : summary.votingEndsAt && Date.parse(summary.votingEndsAt) > now
+          ? { target: summary.votingEndsAt, label: summary.status === "open" ? "Voting closes in" : "Voting deadline" }
+          : null;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <DemoBanner />
+      <div className="relative">
+        <Backdrop />
+        <SiteHeader winnerPublished={summary.winnerPublished} signedInAs={voter?.fullName} />
+        <main id="main">
+          <Hero summary={summary} ctaHref="/vote" />
+
+          {countdown && (
+            <section className="px-5 py-10 sm:py-16" aria-label="Voting deadline">
+              <Reveal>
+                <Countdown target={countdown.target} label={countdown.label} />
+              </Reveal>
+            </section>
+          )}
+          {summary.status === "closed" && (
+            <section className="px-5 py-10 text-center">
+              <p className="eyebrow">Voting closed</p>
+              <p className="mx-auto mt-3 max-w-md text-white/60">
+                {summary.winnerPublished
+                  ? "The results are in. Thank you to everyone who took part."
+                  : "Thank you for voting. The winner will be announced soon."}
+              </p>
+            </section>
+          )}
+
+          <section id="criteria" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-20 sm:px-8 sm:py-28">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="eyebrow">What to consider</p>
+              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">Voting criteria</h2>
+              <p className="mt-4 text-white/60 sm:text-lg">
+                Before you choose, take a moment to reflect on who has truly made a difference this year.
+              </p>
+            </Reveal>
+            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {CRITERIA.map((c, i) => (
+                <Reveal key={c.title} delay={i * 0.07}>
+                  <div className="glass group h-full rounded-3xl p-6 transition duration-500 hover:-translate-y-1 hover:border-brand/30 hover:bg-white/[0.06]">
+                    <div className="grid h-11 w-11 place-items-center rounded-2xl bg-brand/10 text-brand ring-1 ring-brand/20 transition group-hover:bg-brand group-hover:text-ink">
+                      <CriterionIcon name={c.icon} />
+                    </div>
+                    <h3 className="mt-5 text-[17px] leading-snug font-semibold">{c.title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-white/55">{c.body}</p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+
+          <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-5 pb-24 sm:px-8 sm:pb-32">
+            <Reveal className="mx-auto max-w-2xl text-center">
+              <p className="eyebrow">Secure &amp; confidential</p>
+              <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">How voting works</h2>
+            </Reveal>
+            <ol className="mt-14 grid gap-4 md:grid-cols-3">
+              {[
+                { n: "01", t: "Verify your identity", b: "Enter your registered Symufolk email and the one-time code we send you. No sign-up needed." },
+                { n: "02", t: "Choose your nominee", b: "Browse the eligible colleagues, reflect on the criteria and select the one who stood out." },
+                { n: "03", t: "Confirm your vote", b: "Submit once. Your ballot is stored anonymously and can't be changed or traced back to you." },
+              ].map((s, i) => (
+                <Reveal key={s.n} delay={i * 0.1}>
+                  <li className="relative h-full overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-transparent p-7">
+                    <span className="text-gold text-5xl font-semibold">{s.n}</span>
+                    <h3 className="mt-5 text-xl font-semibold">{s.t}</h3>
+                    <p className="mt-2 leading-relaxed text-white/55">{s.b}</p>
+                  </li>
+                </Reveal>
+              ))}
+            </ol>
+            {summary.status !== "closed" && (
+              <Reveal className="mt-14 text-center">
+                <Link href="/vote" className="btn-primary px-8 py-4 text-base">
+                  Cast Your Vote
+                </Link>
+              </Reveal>
+            )}
+          </section>
+        </main>
+        <SiteFooter />
+      </div>
+    </>
   );
 }
