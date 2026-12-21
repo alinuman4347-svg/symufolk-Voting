@@ -1,8 +1,8 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { castVoteAction } from "@/app/actions/vote";
 import { CriterionIcon } from "@/components/CriterionIcon";
 import { Modal } from "@/components/Modal";
@@ -15,17 +15,14 @@ import type { Nominee } from "@/lib/types";
 export function Ballot({ nominees, selfId }: { nominees: Nominee[]; selfId: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [dept, setDept] = useState("All");
   const [selected, setSelected] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showCriteria, setShowCriteria] = useState(true);
   const [pending, start] = useTransition();
 
-  const departments = useMemo(() => ["All", ...Array.from(new Set(nominees.map((n) => n.department))).sort()], [nominees]);
   const visible = nominees.filter(
     (n) =>
-      (dept === "All" || n.department === dept) &&
       (query.trim() === "" || `${n.fullName} ${n.designation} ${n.department}`.toLowerCase().includes(query.trim().toLowerCase())),
   );
   const chosen = nominees.find((n) => n.id === selected) ?? null;
@@ -89,22 +86,6 @@ export function Ballot({ nominees, selfId }: { nominees: Nominee[]; selfId: stri
           <label htmlFor="search" className="sr-only">Search nominees</label>
           <input id="search" type="search" placeholder="Search by name or role" value={query} onChange={(e) => setQuery(e.target.value)} className="field !rounded-full !py-3 !pl-11" />
         </div>
-        <LayoutGroup>
-          <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:justify-end lg:px-0" role="group" aria-label="Filter by department">
-            {departments.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDept(d)}
-                aria-pressed={dept === d}
-                className={`relative shrink-0 rounded-full px-4 py-2 text-sm whitespace-nowrap transition ${dept === d ? "text-ink" : "text-white/65 hover:text-white"}`}
-              >
-                {dept === d && <motion.span layoutId="dept-pill" className="absolute inset-0 rounded-full bg-brand" transition={{ type: "spring", damping: 30, stiffness: 400 }} />}
-                <span className="relative font-medium">{d}</span>
-              </button>
-            ))}
-          </div>
-        </LayoutGroup>
       </div>
 
       {/* Nominee grid */}
@@ -178,8 +159,8 @@ export function Ballot({ nominees, selfId }: { nominees: Nominee[]; selfId: stri
       {visible.length === 0 && (
         <div className="glass mt-8 rounded-3xl px-6 py-16 text-center">
           <p className="font-medium">No nominees match your search.</p>
-          <button type="button" className="mt-3 text-sm text-brand underline-offset-4 hover:underline" onClick={() => { setQuery(""); setDept("All"); }}>
-            Clear filters
+          <button type="button" className="mt-3 text-sm text-brand underline-offset-4 hover:underline" onClick={() => setQuery("")}>
+            Clear search
           </button>
         </div>
       )}
