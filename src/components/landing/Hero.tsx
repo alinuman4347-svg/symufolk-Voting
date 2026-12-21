@@ -1,32 +1,13 @@
 "use client";
 
-import { animate, motion, useInView, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { Trophy } from "@/components/Trophy";
 import type { PublicSummary } from "@/lib/types";
 
 const ease = [0.2, 0.8, 0.2, 1] as const;
 
-function CountUp({ to }: { to: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true });
-  const reduce = useReducedMotion();
-  const [v, setV] = useState(reduce ? to : 0);
-  useEffect(() => {
-    if (!inView || reduce) return;
-    const c = animate(0, to, { duration: 1.6, ease: "easeOut", onUpdate: (x) => setV(Math.round(x)) });
-    return () => c.stop();
-  }, [inView, to, reduce]);
-  return <span ref={ref}>{v}</span>;
-}
-
 export function Hero({ summary, ctaHref }: { summary: PublicSummary; ctaHref: string }) {
-  const stats = [
-    { value: summary.totalEmployees, label: "Team Members" },
-    { value: summary.totalNominees, label: "Eligible Nominees" },
-    { value: 1, label: "Employee of the Year" },
-  ];
   const closed = summary.status === "closed";
 
   return (
@@ -115,24 +96,6 @@ export function Hero({ summary, ctaHref }: { summary: PublicSummary; ctaHref: st
         </div>
       </div>
 
-      <div className="relative z-10 mx-auto mt-14 max-w-5xl px-5 sm:px-8 lg:mt-20">
-        <dl className="glass grid grid-cols-3 divide-x divide-white/10 overflow-hidden rounded-3xl">
-          {stats.map((s, i) => (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.55 + i * 0.1, ease }}
-              className="flex flex-col items-center px-2 py-6 text-center sm:py-8"
-            >
-              <dt className="order-2 mt-1 text-[11px] tracking-[0.12em] text-white/55 uppercase sm:text-sm sm:tracking-[0.16em]">{s.label}</dt>
-              <dd className={`order-1 text-4xl font-semibold tabular-nums sm:text-6xl ${i === 2 ? "text-gold" : "text-white"}`}>
-                <CountUp to={s.value} />
-              </dd>
-            </motion.div>
-          ))}
-        </dl>
-      </div>
     </section>
   );
 }
