@@ -11,7 +11,6 @@ import { Spinner } from "@/components/VerifyForm";
 import { CRITERIA } from "@/lib/criteria";
 import type { Nominee } from "@/lib/types";
 
-const fmtDate = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
 export function Ballot({ nominees, selfId }: { nominees: Nominee[]; selfId: string }) {
   const router = useRouter();
@@ -153,7 +152,6 @@ export function Ballot({ nominees, selfId }: { nominees: Nominee[]; selfId: stri
                   <div className="flex flex-1 flex-col px-1.5 pt-4 pb-1.5 sm:px-2">
                     <h3 className="text-[15px] leading-tight font-semibold sm:text-lg">{n.fullName}</h3>
                     <p className="mt-1 text-xs text-brand sm:text-sm">{n.designation}</p>
-                    <p className="mt-2 text-[11px] text-white/45 sm:text-xs">Joined {fmtDate(n.joiningDate)}</p>
                     <button
                       type="button"
                       disabled={isSelf}

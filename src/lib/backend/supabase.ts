@@ -1,4 +1,5 @@
 import "server-only";
+import { cookies } from "next/headers";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { createServiceClient, createUserClient } from "@/lib/supabase/server";
 import { AppError, ERROR_MESSAGES, type Employee, type EmployeeInput } from "@/lib/types";
@@ -201,8 +202,16 @@ export const supabaseBackend: Backend = {
   },
 
   async signOut() {
+    // "local" clears this browser's session without depending on a network call;
+    // then remove any Supabase auth cookies left behind so sign-out always works.
     const sb = await createUserClient();
-    await sb.auth.signOut();
+    try {
+      await sb.auth.signOut({ scope: "local" });
+    } catch {
+      // ignore: cookies are removed below either way
+    }
+    const store = await cookies();
+    for (const c of store.getAll()) if (c.name.startsWith("sb-")) store.delete(c.name);
   },
 
   async getVoter() {
