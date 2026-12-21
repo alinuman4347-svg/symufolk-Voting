@@ -118,10 +118,55 @@ export const supabaseBackend: Backend = {
     // shouldCreateUser:false → no public sign-up is possible through this endpoint.
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
     if (error) {
+      if (error.code === "over_email_send_rate_limit") throw new AppError("EMAIL_LIMIT");
       if (error.status === 429) throw new AppError("RATE_LIMITED");
       fail(error);
     }
     return {};
+  },
+
+  async listVoterNames() {
+    const { data, error } = await createServiceClient()
+      .from("employees")
+      .select("id, full_name, department")
+      .eq("is_active", true)
+      .order("full_name");
+    if (error) fail(error);
+    return (data ?? []).map((r) => ({ id: r.id as string, fullName: r.full_name as string, department: r.department as string }));
+  },
+
+  async signInByName(employeeId) {
+    const svc = createServiceClient();
+    const { data: emp, error } = await svc
+      .from("employees")
+      .select("id, email, auth_user_id, is_active")
+      .eq("id", employeeId)
+      .maybeSingle();
+    if (error) fail(error);
+    if (!emp || !emp.is_active) throw new AppError("NOT_REGISTERED");
+    if (!emp.auth_user_id) {
+      const userId = await ensureAuthUser(emp.email);
+      const { error: linkErr } = await svc.from("employees").update({ auth_user_id: userId }).eq("id", emp.id);
+      if (linkErr) fail(linkErr);
+    }
+    // Mint a one-time token server-side (no email is sent) and exchange it for a session cookie.
+    const { data: link, error: linkErr } = await svc.auth.admin.generateLink({ type: "magiclink", email: emp.email });
+    if (linkErr || !link.properties?.hashed_token) fail(linkErr);
+    const sb = await createUserClient();
+    const { error: otpErr } = await sb.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "magiclink" });
+    if (otpErr) fail(otpErr);
+  },
+
+  async signInAdmin(rawEmail, password) {
+    const email = normaliseEmail(rawEmail);
+    const sb = await createUserClient();
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw new AppError(error.status === 429 ? "RATE_LIMITED" : "BAD_LOGIN");
+    const { data: isAdmin } = await sb.rpc("is_admin");
+    if (!isAdmin) {
+      await sb.auth.signOut();
+      throw new AppError("BAD_LOGIN");
+    }
   },
 
   async verifyCode(rawEmail, code, audience) {
@@ -161,6 +206,9 @@ export const supabaseBackend: Backend = {
     const sb = await createUserClient();
     const { data: auth } = await sb.auth.getUser();
     if (!auth.user) return null;
+    // Admin rights only for password sessions; a name sign-in never counts (enforced in SQL too).
+    const { data: isAdmin } = await sb.rpc("is_admin");
+    if (!isAdmin) return null;
     const { data } = await sb.from("admin_users").select("user_id, email, role").eq("user_id", auth.user.id).maybeSingle();
     return data ? { userId: data.user_id, email: data.email, role: data.role } : null;
   },

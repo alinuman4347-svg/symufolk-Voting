@@ -111,6 +111,17 @@ async function sessionEmail(): Promise<string | null> {
   return exp > Date.now() ? email : null;
 }
 
+async function setSession(email: string) {
+  const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 8 * 3600_000 })).toString("base64url");
+  (await cookies()).set(COOKIE, `${body}.${sign(body)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 8 * 3600,
+  });
+}
+
 function votingIsOpen(db: DB) {
   const s = db.settings;
   const now = Date.now();
@@ -203,14 +214,30 @@ export const demoBackend: Backend = {
       if (audience === "voter" && !db.employees.some((e) => e.email === email && e.isActive)) throw new AppError("NOT_REGISTERED");
       if (audience === "admin" && !db.admins.some((a) => a.email === email)) throw new AppError("NOT_ADMIN");
     });
-    const body = Buffer.from(JSON.stringify({ email, exp: Date.now() + 8 * 3600_000 })).toString("base64url");
-    (await cookies()).set(COOKIE, `${body}.${sign(body)}`, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 8 * 3600,
-    });
+    await setSession(email);
+  },
+
+  async listVoterNames() {
+    const db = await load();
+    return db.employees
+      .filter((e) => e.isActive)
+      .map(({ id, fullName, department }) => ({ id, fullName, department }))
+      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+  },
+
+  async signInByName(employeeId) {
+    const db = await load();
+    const e = db.employees.find((x) => x.id === employeeId && x.isActive);
+    if (!e) throw new AppError("NOT_REGISTERED");
+    await setSession(e.email);
+  },
+
+  async signInAdmin(rawEmail, password) {
+    const email = normaliseEmail(rawEmail);
+    const db = await load();
+    // Demo only: any non-empty password works for a listed admin.
+    if (!password || !db.admins.some((a) => a.email === email)) throw new AppError("BAD_LOGIN");
+    await setSession(email);
   },
 
   async signOut() {

@@ -15,6 +15,11 @@ export interface Backend {
   // Authentication (email + one-time code)
   requestCode(email: string, audience: Audience): Promise<{ demoCode?: string }>;
   verifyCode(email: string, code: string, audience: Audience): Promise<void>;
+  /** Name-only voter sign-in: the roster for the picker, and signing in as one employee. */
+  listVoterNames(): Promise<{ id: string; fullName: string; department: string }[]>;
+  signInByName(employeeId: string): Promise<void>;
+  /** Admin sign-in with email + password. */
+  signInAdmin(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   getVoter(): Promise<Voter | null>;
   getAdmin(): Promise<Admin | null>;
