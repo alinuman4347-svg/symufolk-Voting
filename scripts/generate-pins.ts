@@ -28,7 +28,8 @@ for (const p of targets) {
 }
 
 mkdirSync("roster", { recursive: true });
-const file = `roster/pins-${new Date().toISOString().slice(0, 10)}.csv`;
+const stamp = new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
+const file = `roster/pins-${all ? "all" : "new"}-${stamp}.csv`;
 writeFileSync(file, rows.join("\n") + "\n", { mode: 0o600 });
 chmodSync(file, 0o600);
 console.log(`PINs set for ${targets.length} of ${people?.length ?? 0} people → ${file}`);
