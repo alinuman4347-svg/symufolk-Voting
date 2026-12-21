@@ -25,10 +25,11 @@ export async function verifyCodeAction(email: string, code: string, audience: st
   });
 }
 
-export async function signInByNameAction(employeeId: string) {
+export async function signInByNameAction(employeeId: string, pin: string) {
   return run(async () => {
     if (typeof employeeId !== "string" || employeeId.length > 64) throw new AppError("NOT_REGISTERED");
-    await backend.signInByName(employeeId);
+    if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) throw new AppError("BAD_PIN");
+    await backend.signInByName(employeeId, pin);
   });
 }
 

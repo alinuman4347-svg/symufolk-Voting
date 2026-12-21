@@ -10,7 +10,8 @@
     "seed": "node --env-file=.env.local scripts/seed.ts",
     "typecheck": "tsc --noEmit",
     "demo:reset": "rm -rf .data public/uploads",
-    "admin:password": "bash scripts/set-admin-password.sh"
+    "admin:password": "bash scripts/set-admin-password.sh",
+    "pins": "node --env-file=.env.local scripts/generate-pins.ts"
   },
   "dependencies": {
     "@fontsource/open-sauce-sans": "^5.3.1",

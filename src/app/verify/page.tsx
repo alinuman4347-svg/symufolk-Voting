@@ -32,7 +32,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">Who&apos;s voting?</h1>
             <p className="mt-2 text-sm leading-relaxed text-white/60">
-              Pick your name from the Symufolk team list. Each person can vote once.
+              Pick your name, then enter the personal PIN HR gave you. Each person can vote once.
             </p>
           </div>
           {errorMessage && (

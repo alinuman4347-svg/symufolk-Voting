@@ -225,7 +225,9 @@ export const demoBackend: Backend = {
       .sort((a, b) => a.fullName.localeCompare(b.fullName));
   },
 
-  async signInByName(employeeId) {
+  async signInByName(employeeId, pin) {
+    // Demo only: every PIN is 123456.
+    if (pin !== "123456") throw new AppError("BAD_PIN");
     const db = await load();
     const e = db.employees.find((x) => x.id === employeeId && x.isActive);
     if (!e) throw new AppError("NOT_REGISTERED");

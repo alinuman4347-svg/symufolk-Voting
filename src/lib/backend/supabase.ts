@@ -135,8 +135,13 @@ export const supabaseBackend: Backend = {
     return (data ?? []).map((r) => ({ id: r.id as string, fullName: r.full_name as string, department: r.department as string }));
   },
 
-  async signInByName(employeeId) {
+  async signInByName(employeeId, pin) {
     const svc = createServiceClient();
+    const { data: check, error: pinErr } = await svc.rpc("verify_employee_pin", { p_employee_id: employeeId, p_pin: pin });
+    if (pinErr) fail(pinErr);
+    if (check === "locked") throw new AppError("PIN_LOCKED");
+    if (check === "no_pin") throw new AppError("PIN_MISSING");
+    if (check !== "ok") throw new AppError("BAD_PIN");
     const { data: emp, error } = await svc
       .from("employees")
       .select("id, email, auth_user_id, is_active")
